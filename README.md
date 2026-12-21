@@ -29,6 +29,17 @@ My work focuses on bridging software engineering, infrastructure and operational
 
 - **AI-Assisted Engineering** — Drive the adoption of agentic AI within software development workflows, emphasizing code quality, security and engineering accountability.
 
+## Agentic Development & Delivery Practices
+
+I use repository-scoped Cursor rules to govern AI-assisted development rather than allowing generated changes to move directly into source control.
+
+- **Review gates:** run Bugbot and Security Review on each code diff, address real findings, and repeat both reviews until the latest changes are clean before committing or pushing.
+- **Risk-based validation:** emphasize access controls, filesystem boundaries, safe destructive operations, credential handling and security-sensitive logging. Passing tests are essential but do not replace code and security reviews.
+- **Context continuity:** use structured handoffs and a custom Cursor hook implementation for carrying context across agent sessions. Keep sensitive notes and transcript excerpts out of version control, with redaction and bounded context as safeguards.
+- **Delivery discipline:** separate planning from implementation when tradeoffs require it; use incremental changes, explicit verification and review gates. Automated CI is an additional layer of validation, not a substitute for these controls.
+
+An example of these practices is available in the [Plex Queue review rules](https://github.com/AnthonyGargano/plex-queue/tree/main/.cursor/rules) and [project context tooling](https://github.com/AnthonyGargano/plex-queue/tree/main/.cursor).
+
 ## Technical Toolkit
 
 Python · Go · SQL · Linux · Kafka · Redpanda  
