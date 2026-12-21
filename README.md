@@ -35,6 +35,24 @@ I maintain a personal engineering lab where I build, deploy and operate automati
 | Real-time market research & simulation platform (private) | Python, REST and WebSocket ingestion, parallel paper-only experiments, persistent research ledgers, cost and drawdown analysis, automated regression tests and Docker-hosted Grafana/Loki/Alloy observability. |
 | [Sudoku Desktop](https://github.com/AnthonyGargano/sukoku-desktop) | Go/Fyne desktop application, constraint-solving algorithms, validated persistence and performance benchmarks. [CI](https://github.com/AnthonyGargano/sukoku-desktop/actions) |
 
+### Architecture highlights
+
+- **Plex Queue:** [architecture diagram and engineering decision log](https://github.com/AnthonyGargano/plex-queue#architecture).
+- **Market research simulator:** simplified, paper-only data flow (private source and research data are not published).
+
+```mermaid
+flowchart LR
+    API["Market data APIs"] --> ING["REST / WebSocket ingestion"]
+    ING --> SIM["Parallel paper simulations"]
+    CFG["Versioned experiment configuration"] --> SIM
+    SIM --> LEDGER["Persistent research ledger"]
+    LEDGER --> REPORT["Performance and cost analysis"]
+    SIM --> METRICS["Structured metrics logs"]
+    METRICS --> ALLOY["Grafana Alloy"]
+    ALLOY --> LOKI["Loki"]
+    LOKI --> GRAFANA["Grafana dashboards"]
+```
+
 ## Development & delivery practices
 
 I use AI-assisted development where it adds value, with engineering judgment and accountability remaining central. My personal projects demonstrate incremental delivery, automated CI, regression testing, security-conscious design and documented review gates. [Plex Queue's repository-scoped review rules](https://github.com/AnthonyGargano/plex-queue/tree/main/.cursor/rules) illustrate how I structure and validate agent-assisted changes.
