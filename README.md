@@ -2,13 +2,15 @@
 
 **Software Engineering Manager | Technology Operations, Automation & Reliability**
 
-I lead software development teams that build and support the systems behind 24/7 network operations. My background spans more than 20 years in telecommunications and technology operations, from front-line technical support and network operations to business intelligence and engineering leadership.
+I'm a software engineering manager with 20+ years in telecommunications and technology operations. I lead teams delivering automation and data integrations for a 24/7 network operations center, combining hands-on development, people leadership and production ownership.
+
+My career spans frontline technical support, network operations, business intelligence and software development leadership. [LinkedIn](https://www.linkedin.com/in/anthonyrgargano/)
 
 I bring an operational perspective to software engineering: understand the problem, prioritize the work that matters, build a maintainable solution and measure the outcome.
 
 ## Engineering & leadership
 
-- **People leadership** — Hire, coach and develop engineers; set clear priorities, encourage ownership and knowledge sharing, and support career growth.
+- **People leadership** — Hire and coach engineers, evaluate performance, advocate for career growth and encourage ownership and knowledge sharing.
 - **Delivery & strategy** — Balance new development with production support, scope pilots around measurable outcomes, and align engineering work with operational needs.
 - **Systems architecture** — Design event-driven architectures and define integration boundaries, reliability and data-handling requirements.
 - **Operational reliability** — Design for failure, recovery, observability and safe operational handoffs in business-critical environments.
@@ -17,7 +19,7 @@ I bring an operational perspective to software engineering: understand the probl
 
 ## Selected professional outcomes
 
-- Led a field-operations data integration that reduced turnaround from approximately 15 minutes to 1.5 minutes.
+- Led a field-operations data integration that reduced turnaround by approximately 90%, from 15 minutes to 1.5 minutes.
 - Led team delivery of bulk ticketing automation supporting batches of 200+ equipment replacements.
 - Built a containerized backend to improve data consistency across incident and notification workflows.
 
@@ -36,5 +38,6 @@ I use AI-assisted development where it adds value, with engineering judgment and
 
 ## Technical toolkit
 
-Python · Go · SQL · Perl · Linux · Kafka · Redpanda · Docker · Git  
-MariaDB · PostgreSQL · MongoDB · Grafana · OpenTelemetry · AWS S3
+**Engineering & operations:** Python · SQL · Perl · Kafka · Redpanda · Amazon S3 · PostgreSQL · MariaDB · MongoDB · Linux · Docker · Grafana
+
+**Personal engineering portfolio:** Go · Python · Git · GitHub Actions · automated regression testing · OpenTelemetry · repository-scoped code and security review
