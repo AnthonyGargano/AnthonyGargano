@@ -27,9 +27,12 @@ These examples describe professional work at a high level; the repositories belo
 
 ## Personal projects
 
+I maintain a personal engineering lab where I build, deploy and operate automation, real-time data processing and observability systems across Windows and Linux. These projects let me explore practical reliability, security, experimentation and AI-assisted software delivery outside of my professional work.
+
 | Project | Engineering focus |
 | --- | --- |
-| [Plex Queue](https://github.com/AnthonyGargano/plex-queue) | Python automation, service integration, access controls, observability and automated tests. [CI](https://github.com/AnthonyGargano/plex-queue/actions) |
+| [Plex Queue](https://github.com/AnthonyGargano/plex-queue) | Distributed Python automation with Telegram-based operator workflows, multi-host orchestration, access controls, duplicate detection, audit-first storage reconciliation and optional OpenTelemetry instrumentation. [CI](https://github.com/AnthonyGargano/plex-queue/actions) |
+| Real-time market research & simulation platform (private) | Python, REST and WebSocket ingestion, parallel paper-only experiments, persistent research ledgers, cost and drawdown analysis, automated regression tests and Docker-hosted Grafana/Loki/Alloy observability. |
 | [Sudoku Desktop](https://github.com/AnthonyGargano/sukoku-desktop) | Go/Fyne desktop application, constraint-solving algorithms, validated persistence and performance benchmarks. [CI](https://github.com/AnthonyGargano/sukoku-desktop/actions) |
 
 ## Development & delivery practices
@@ -40,4 +43,4 @@ I use AI-assisted development where it adds value, with engineering judgment and
 
 **Engineering & operations:** Python · SQL · Perl · Kafka · Redpanda · Amazon S3 · PostgreSQL · MariaDB · MongoDB · Linux · Docker · Grafana
 
-**Personal engineering portfolio:** Go · Python · Git · GitHub Actions · automated regression testing · OpenTelemetry · repository-scoped code and security review
+**Personal engineering portfolio:** Go · Python · Git · GitHub Actions · automated regression testing · OpenTelemetry · Prometheus · Loki · Tempo · Alloy · REST APIs · WebSockets · SQLite · SSH · Hyper-V · repository-scoped code and security review
