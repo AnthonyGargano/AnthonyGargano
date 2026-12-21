@@ -15,6 +15,20 @@ My work focuses on bridging software engineering, infrastructure and operational
 - Engineering leadership and software delivery
 - AI-assisted development and engineering governance
 
+## Professional Engineering Highlights
+
+- **Event-Driven Automation** — Led the development of event-driven solutions for network fault detection, event correlation, automated incident creation and escalation.
+
+- **Operational Efficiency** — Led automation initiatives that reduced manual ticket creation, repetitive diagnostics and operational workloads.
+
+- **Enterprise Systems Integration** — Oversaw integrations across network monitoring, incident management, workforce management and customer notification platforms.
+
+- **Reliability & Compliance** — Led engineering initiatives supporting regulatory reporting, outage notifications and operational visibility.
+
+- **Engineering Leadership** — Guide software development teams through requirements, architecture, implementation, code review, deployment and ongoing operational support.
+
+- **AI-Assisted Engineering** — Drive the adoption of agentic AI within software development workflows, emphasizing code quality, security and engineering accountability.
+
 ## Technical Toolkit
 
 Python · Go · SQL · Linux · Kafka · Redpanda  
