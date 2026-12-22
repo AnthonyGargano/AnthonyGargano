@@ -21,7 +21,9 @@ I bring an operational perspective to software engineering: understand the probl
 
 - Led a field-operations data integration that reduced turnaround by approximately 90%, from 15 minutes to 1.5 minutes.
 - Led team delivery of bulk ticketing automation supporting batches of 200+ equipment replacements.
-- Built a containerized backend to improve data consistency across incident and notification workflows.
+- Built a containerized customer-impact data platform supporting incident and notification workflows, cross-department storm reporting and automated post-outage customer credits.
+- Originated the architecture for proactive network anomaly detection and incident orchestration: historical baselines, rate-of-change analysis, validation before escalation and event correlation across related network events, with extensions to fiber infrastructure.
+- Built and maintain automation supporting time-sensitive regulatory reporting and public-safety outage notifications, including recurring status updates and closure notices.
 
 These examples describe professional work at a high level; the repositories below contain personal projects, not employer code or systems.
 
