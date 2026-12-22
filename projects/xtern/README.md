@@ -1,13 +1,20 @@
 # Xtern — Self-healing homelab
 
-**Reliability engineering on repurposed hardware: observability, bounded auto-remediation, actionable alerts and tested recovery.**
+**Reliability engineering on repurposed hardware: multi-layer observability, bounded auto-remediation, synthetic service assurance and tested recovery.**
 
-[Architecture](#architecture) · [Monitoring](#monitoring-coverage) · [Self-healing](#self-healing) · [Validation](#validation-evidence) · [Design decisions](#engineering-decisions) · [Roadmap](#roadmap)
+[Architecture](#architecture) · [Monitoring](#monitoring-coverage) · [Application assurance](#application-assurance) · [Self-healing](#self-healing) · [Real incident](incidents/tempo-storage-index.md) · [Validation](#validation-evidence) · [Design decisions](#engineering-decisions) · [Roadmap](#roadmap)
 
-| 11 supervised containers | 23 infrastructure alert rules | 81 monitoring panels across 5 dashboards | 2 notification channels |
-| --- | --- | --- | --- |
+| Scope | Deployed as of December 22, 2026 |
+| --- | ---: |
+| Supervised containers | 11 |
+| Application health checks | 13 |
+| Prometheus scrape targets | 4 |
+| Prometheus alert rules | 32 |
+| Monitoring dashboards / panels | 8 / 110 |
+| Scheduled end-to-end synthetic transactions | 1 |
+| Notification channels | 2 |
 
-These are deployment counts from the December 2026 build, not continuously scraped status badges. The live system is private.
+These are verified deployment counts at the time of the build, not continuously scraped status badges. The live system is private. Application health checks and synthetic transactions are tracked separately from container runtime state.
 
 ## Why I built it
 
@@ -28,6 +35,8 @@ flowchart LR
         TRACE["Tempo"]
         NODE["Node Exporter"]
         COL["Host collectors: SMART, services,<br/>VPN, backups, containers, Wi-Fi"]
+        PROBE["Application readiness probes"]
+        SYNTH["Scheduled synthetic trace"]
         WATCH["systemd recovery watchdog"]
         STATE["Persistent restart history"]
         PROM["Prometheus"]
@@ -42,6 +51,12 @@ flowchart LR
         OTel --> PROM
         APP --> COL
         COL --> NODE
+        PROBE -->|native endpoint checks| APP
+        PROBE --> NODE
+        SYNTH -->|OTLP HTTP| OTel
+        SYNTH -->|retrieve exact trace| TRACE
+        SYNTH --> NODE
+        TRACE -->|native metrics| PROM
         WATCH -->|inspect / bounded start| APP
         WATCH --> STATE
         WATCH --> NODE
@@ -56,11 +71,14 @@ flowchart LR
     WE --> PROM
     AM --> EMAIL["Email"]
     AM --> TG["Telegram"]
+    OP["Remote operator<br/>private Tailscale access"] -->|HTTPS| PROM
+    OP -->|HTTPS| AM
+    OP -->|private overlay| GRAF
 ```
 
 Application telemetry and infrastructure health are complementary. OpenTelemetry supports application-specific signals, while Prometheus scrapes host and Windows exporters and evaluates infrastructure alarms. Alertmanager owns notification routing and deduplication independently of the n8n automation workload.
 
-Remote administration is restricted to the private network and authenticated overlay access. Outbound VPN protection permits the management path and necessary VPN bootstrap traffic while blocking ordinary Internet traffic if the VPN disconnects. Practical outage tests are described below; this is not a claim of comprehensive security certification.
+Remote administration is restricted to the private network and authenticated overlay access. Prometheus and Alertmanager are published only on host loopback and reached through private Tailscale Serve HTTPS proxies; the external URLs are configured persistently in Docker Compose. Grafana remains accessible on the private network/overlay. Notification links open the relevant Alertmanager receiver and the original Prometheus alert query rather than an internal Docker hostname. Access relies on trusted tailnet membership and policy; no public router port forwarding is required. Outbound VPN protection permits the management path and necessary VPN bootstrap traffic while blocking ordinary Internet traffic if the VPN disconnects. Practical outage tests are described below; this is not a claim of comprehensive security certification.
 
 ## Monitoring coverage
 
@@ -71,11 +89,52 @@ Remote administration is restricted to the private network and authenticated ove
 | Xtern VPN & Backups | 12 | Tunnel/service/route status, firewall-hook checks, backup age, repository size and job results |
 | Xtern Docker & Services | 14 | Container CPU/RAM, runtime state, restart counters, health checks where configured and systemd state |
 | Windows Desktop Health | 23 | CPU, memory, drive-letter capacity, disk and network I/O, service status |
-| **Total** | **81** | **Two monitored hosts; four Xtern dashboards** |
+| Xtern Application Health | 13 | Readiness/semantic health, probe completion, HTTP response codes, latency, freshness, state history and observed success rates |
+| Xtern Application Internals | 6 | Tempo native metrics availability, polling progress, index errors and history |
+| Xtern Synthetic Transactions | 10 | OTLP trace ingestion and retrieval, end-to-end duration, consecutive failures, last run/success and history |
+| **Total** | **110** | **Two monitored hosts; seven Xtern dashboards** |
 
 The Grafana dashboards are provisioned from files rather than created only through manual UI edits. A Prometheus datasource and existing application telemetry dashboards are retained. Informational readings use neutral colors; thresholds are reserved for actual operational conditions.
 
 Custom host collectors use the Node Exporter textfile interface and publish metrics atomically. Docker statistics are collected on the host rather than by giving a monitoring container control of the Docker socket. Collection success and freshness are exposed separately from monitored service state.
+
+## Application assurance
+
+The monitoring model distinguishes four levels of evidence. A process can be running without being ready; a ready application can still have broken internal operations; a successful functional check does not prove every possible workload is healthy.
+
+| Layer | Implementation | What is verified |
+| --- | --- | --- |
+| Infrastructure and runtime | Node Exporter, Windows Exporter, host collectors and Docker inventory | Resource pressure, disks, network, container/process state and collector freshness |
+| Application-level health | Host-side application checker, scheduled approximately once per minute | Native readiness, database and component health responses, HTTP status and response duration |
+| Native application operations | Prometheus directly scrapes Tempo every 30 seconds | Storage polling progress and tenant-index error counter changes |
+| Synthetic transaction | systemd job approximately every five minutes | Submit a uniquely identified OTLP span through the Collector, then retrieve that exact trace/span from Tempo |
+
+### Native application probes
+
+| Application | Checks | Coverage |
+| --- | ---: | --- |
+| Grafana | 2 | Health response and database status across two instances |
+| Loki | 2 | Readiness across two instances |
+| Prometheus | 1 | Readiness |
+| Alertmanager | 1 | Readiness |
+| Grafana Alloy | 2 | Readiness and component health |
+| Tempo | 1 | Readiness |
+| n8n | 1 | Readiness |
+| OpenTelemetry Collector | 2 | Native health extension and metrics endpoint |
+| Kafka | 1 | Status of the existing configured Docker health check |
+| **Total** | **13** | **11 containers** |
+
+The checker enters the appropriate container network namespace to query its native loopback HTTP endpoint; no additional public ports are needed for probes. It distinguishes an unavailable container from an executed probe and publishes timestamped results atomically via Node Exporter. Kafka's existing health-check result is not a substitute for a producer/consumer transaction.
+
+Readiness alerts are evaluated only when the corresponding container is running, the collector is fresh, and maintenance mode is off. They do not trigger automatic restarts. Dashboards report observed probe success over available sample windows, not end-to-end availability SLAs; synthetic failure-injection labels are excluded from those rates.
+
+### End-to-end trace assurance
+
+A scheduled synthetic job posts one labeled test span to the local OpenTelemetry HTTP receiver, then queries Tempo by a unique trace ID and verifies that the expected span is present. It uses a bounded retrieval deadline, persists the count of consecutive failed executions, and publishes ingestion success, retrieval success, overall result, elapsed transaction time, last-run time and last-success time. A file lock in the systemd unit prevents overlapping scheduled jobs. Unique trace IDs are logged, not used as Prometheus metric labels.
+
+One span every roughly five minutes is a deliberately small workload. A one-time validation returned the expected trace in **4.16 seconds of retrieval time**, and the first scheduled transaction completed successfully in **6.12 seconds total** with zero consecutive failures. These are observed test results, not throughput benchmarks or latency guarantees.
+
+The transaction verifies the ingest-to-query path, not guaranteed durable on-disk persistence of every newly accepted trace. Historical trace retrieval was separately validated after the Tempo repair.
 
 ## Self-healing
 
@@ -110,11 +169,11 @@ flowchart TD
 - Restarts observed via Docker's reported counter are tracked independently of starts issued by the watchdog. Historical counters are baselined on initial observation instead of creating false new incidents.
 - Each recovery event receives a unique identity. Recovery notifications use an event-specific route without a redundant resolution notification, while stateful alarms can send firing and resolved messages.
 
-The acceptance check is Docker's running state, not application readiness. The platform does not automatically delete files, repair disks, bypass the VPN, recreate removed containers, or take action on unhealthy workloads without an explicit remediation policy.
+The watchdog acceptance check remains Docker's running state, not application readiness. Application and synthetic monitors provide independent evidence and notifications, not automatic remediation triggers. The platform does not automatically delete files, repair disks, bypass the VPN, recreate removed containers, or take action on unhealthy workloads without an explicit remediation policy.
 
 ## Alert policy
 
-The deployed configuration contains **23 Prometheus alert rules**, including:
+The deployed configuration contains **32 Prometheus alert rules**: 23 infrastructure/recovery, 3 application health, 3 Tempo operational, and 3 synthetic transaction rules. Examples:
 
 | Condition | Example threshold / behavior |
 | --- | --- |
@@ -130,8 +189,15 @@ The deployed configuration contains **23 Prometheus alert rules**, including:
 | Container instability | At least 3 recorded restarts within a rolling 24-hour window |
 | Retry budget exhausted while stopped | Critical; further watchdog attempts suspended |
 | Collector failure or stale watchdog data | Separate monitoring-integrity alarm |
+| Running application fails its native health check | Warning after 3 minutes; critical after 10 minutes; maintenance and freshness gates |
+| Application health collector missing/stale | Critical after a persistence window; last run older than 3 minutes triggers evaluation |
+| Tempo tenant index errors | Warning when the estimated increase is at least 2 errors in a 10-minute window, sustained for 2 minutes; reset-aware |
+| Tempo storage polling stalled | Critical when no counter progress is observed over approximately 15 minutes with sufficient scrape samples, sustained for 3 minutes |
+| Tempo metrics unavailable while container is running | Warning after 3 minutes |
+| Synthetic trace transaction failures | Warning after 2 consecutive failed executions; critical after 4; freshness and maintenance gates |
+| Synthetic transaction collector missing/stale | Critical when no transaction has been executed within 12 minutes, with a 1-minute persistence window |
 
-Rules are scoped to the server where appropriate rather than treating an intentionally powered-off workstation as a critical service failure. Thresholds are initial homelab defaults, not validated hardware limits or service-level objectives.
+Rules are scoped to the server where appropriate rather than treating an intentionally powered-off workstation as a critical service failure. Thresholds are initial homelab defaults, not validated hardware limits or service-level objectives. Warning and critical alerts can both remain active during escalation; severity inhibition and distinct failure-path tests remain follow-up work.
 
 ## Backup and recovery
 
@@ -143,6 +209,14 @@ An encrypted Restic repository lives on a dedicated physical drive. The backup s
 - A restore test recovered a host configuration file and a consistent n8n SQLite database snapshot to a temporary location.
 
 Not all historical telemetry volumes, full media libraries or bare-metal system images are captured. The backup is local to the same machine; it is not a complete off-site disaster recovery strategy. Repository credentials and notification secrets are not included in this public documentation.
+
+## Real incident: a green-but-broken application
+
+During application-health work, Tempo intermittently returned HTTP 503, then recovered and reported ready even while its native storage poller encountered recurring tenant-index errors. The error counter reached **580** before repair. Investigation found the same malformed local storage block in backend and WAL locations; both copies consisted entirely of zero-byte files, including metadata and trace data.
+
+Rather than automatically restart or delete data, I used maintenance mode, stopped only Tempo, created and verified a complete cold backup, quarantined both affected block directories and restarted the service. After recovery, Prometheus was scraping successfully, three post-repair polling cycles were observed with no new tenant-index error series, and an existing historical trace was retrieved successfully. A new end-to-end synthetic transaction also passed. Dedicated native-metric alerts now cover the failure mode even if readiness remains green.
+
+[Read the detailed sanitized incident report](incidents/tempo-storage-index.md) for diagnostic evidence, recovery steps, verification and preventive controls. The immediate recovery was validated; long-term recurrence monitoring continues.
 
 ## Validation evidence
 
@@ -157,12 +231,19 @@ The following checks were performed against the actual personal lab. No producti
 | DNS routing | Ordinary DNS queries used VPN DNS when connected; stopped-tunnel test prevented ordinary lookup while VPN bootstrap resolution remained available |
 | Storage validation | Both added disks detected; extended SMART tests completed without error; known historical disk errors retained as baselines |
 | Backup restoration | Restored configuration matched the original; restored n8n SQLite database passed `PRAGMA quick_check` |
-| Monitoring | Three scrape targets (server, workstation and application collector) confirmed up; textfile scrape error reported zero |
+| Monitoring | Host, workstation, application collector and Tempo native scrape targets confirmed up across validation; host textfile scrape error reported zero |
 | Notification delivery | Synthetic alert received through both email and Telegram |
 | Controlled failure injection | Stopped a Grafana container; watchdog started it; the follow-up check within 150 seconds showed it running again |
 | Recovery audit trail | Watchdog journal recorded successful start; Prometheus exposed a unique recovery event and a restart count of one; both notification channels delivered the recovery event |
+| Application readiness coverage | All 13 checks across 11 containers confirmed passing at validation; the dashboard separately shows failed and unexecuted checks |
+| Application failure injection | A labeled synthetic failing probe appeared in Grafana, an application warning fired and a notification was delivered, without interrupting any application |
+| Remote incident drill-down | A fresh email opened the correct private Alertmanager HTTPS page. Its Source link opened Prometheus with the original alert expression and returned the synthetic failure series |
+| Tempo operational incident | Repeated index counter increases observed despite readiness; cold backup and block quarantine completed; readiness, native scrape and historical trace retrieval passed after restart |
+| Post-repair polling | Three completed polling cycles observed with no new tenant-index error series; ongoing monitoring remains enabled |
+| End-to-end trace transaction | Unique OTLP trace accepted (HTTP 200) and retrieved by ID; one-off retrieval took 4.16 seconds; scheduled transaction took 6.12 seconds total and published success, duration and zero consecutive failures |
+| Expanded alert rules | All four rule groups loaded; 32 rules in total, including the three new synthetic and three Tempo rules. New failure/critical/stale paths have not all been individually exercised |
 
-The controlled failure injection is the most important demonstration: **detection → automatic recovery → verified runtime state → persistent event → operator notification**, without a manual container start.
+The controlled container failure demonstrated **detection → automatic recovery → verified runtime state → persistent event → operator notification**, without a manual container start. The application probe injection separately proved **detection → alert evaluation → notification → remote drill-down** without an outage. The real Tempo incident adds **diagnosis → targeted repair → functional verification → preventive monitoring**. These are distinct operational workflows, not a claim that the system self-heals every type of failure.
 
 ## Engineering decisions
 
@@ -174,11 +255,17 @@ The controlled failure injection is the most important demonstration: **detectio
 | Provision Grafana and alert rules as configuration | Repeatable deployment and reviewable dashboard definitions. This public case study does not yet contain a reproducible installer or the original live configuration. |
 | Separate current state from historical errors | A nonzero lifetime SMART or container restart counter is not proof of a current incident; alert on changes and persistent conditions. |
 | Test restoration and controlled failure | A successful backup job or green dashboard alone is insufficient evidence of recoverability. |
+| Separate runtime, readiness, native internals and synthetic operations | A running container can be unready and a ready service can have failing internal operations. Use independent evidence before deciding on recovery. |
+| Prefer application-specific counter deltas with reset protection | Tempo's cumulative counter reflected real historical failures; ongoing increases distinguished recurrence from past damage. |
+| Use private, actionable notification deep links | An operator can pivot directly from an alert to the live source query over the authenticated overlay, without exposing management endpoints publicly. |
 | Preserve private management and VPN boundaries | Do not trade fail-closed egress for convenience. A total VPN/host outage can also prevent outbound notifications, which requires independent external monitoring. |
 
 ## Roadmap
 
-- Add application-readiness probes and distinguish runtime recovery from end-to-end service recovery.
+- Expand synthetic transactions to Loki (write/read), Kafka (produce/consume on a dedicated test topic) and n8n (isolated workflow test); these are not yet deployed.
+- Add additional native operational metrics for services other than Tempo.
+- Safely exercise synthetic failure, critical escalation, stale collector and Tempo polling-stall rules; add warning/critical inhibition to reduce duplicate escalation notifications.
+- Maintain the distinction between application readiness, service functionality and durable persistence; consider dependency-aware recovery only with explicit policies.
 - Exercise restart-instability and retry-exhaustion cases safely; those rules are configured but not yet failure-injection tested.
 - Add independent external heartbeat monitoring and an off-site backup copy.
 - Publish sanitized configuration templates and automated tests for the watchdog and collectors.
@@ -188,4 +275,4 @@ The controlled failure injection is the most important demonstration: **detectio
 
 - [Plex Queue](https://github.com/AnthonyGargano/plex-queue) — application automation and OpenTelemetry instrumentation; Xtern hosts the monitoring backend.
 
-**Public-safe scope:** this architecture and test evidence are intentionally sanitized. Private network identifiers, account details, device serials, credentials, notification endpoints, live dashboard URLs, raw logs and machine-specific firewall configuration are omitted.
+**Public-safe scope:** this architecture and test evidence are intentionally sanitized. Private network identifiers, account details, device serials, credentials, notification endpoints, live dashboard URLs, raw logs, trace/block IDs, unredacted screenshots and machine-specific firewall configuration are omitted.
