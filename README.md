@@ -33,12 +33,14 @@ I maintain a personal engineering lab where I build, deploy and operate automati
 
 | Project | Engineering focus |
 | --- | --- |
+| [Xtern — Self-healing Homelab](projects/xtern/README.md) | Repurposed Ubuntu server with multi-host observability, 23 infrastructure alert rules, 11 supervised containers, bounded automatic remediation, dual-channel notifications, encrypted backups and a verified recovery test. |
 | [Plex Queue](https://github.com/AnthonyGargano/plex-queue) | Distributed Python automation with Telegram-based operator workflows, multi-host orchestration, access controls, duplicate detection, audit-first storage reconciliation and optional OpenTelemetry instrumentation. [CI](https://github.com/AnthonyGargano/plex-queue/actions) |
 | Real-time market research & simulation platform (private) | Python, REST and WebSocket ingestion, parallel paper-only experiments, persistent research ledgers, cost and drawdown analysis, automated regression tests and Docker-hosted Grafana/Loki/Alloy observability. |
 | [Sudoku Desktop](https://github.com/AnthonyGargano/sukoku-desktop) | Go/Fyne desktop application, constraint-solving algorithms, validated persistence and performance benchmarks. [CI](https://github.com/AnthonyGargano/sukoku-desktop/actions) |
 
 ### Architecture highlights
 
+- **Xtern:** [infrastructure architecture, recovery workflow and validation evidence](projects/xtern/README.md).
 - **Plex Queue:** [architecture diagram and engineering decision log](https://github.com/AnthonyGargano/plex-queue#architecture).
 - **Market research simulator:** simplified, paper-only data flow (private source and research data are not published).
 
