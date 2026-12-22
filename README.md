@@ -29,7 +29,7 @@ These examples describe professional work at a high level; the repositories belo
 
 ## Personal projects
 
-I maintain a personal engineering lab where I build, deploy and operate automation, real-time data processing and observability systems across Windows and Linux. These projects let me explore practical reliability, security, experimentation and AI-assisted software delivery outside of my professional work.
+I maintain a personal engineering lab where I build, deploy and operate automation, real-time data processing and observability systems across Windows and Linux. These projects let me explore practical reliability, security, experimentation and iterative software delivery outside of my professional work.
 
 | Project | Engineering focus |
 | --- | --- |
@@ -57,7 +57,7 @@ flowchart LR
 
 ## Development & delivery practices
 
-I use AI-assisted development where it adds value, with engineering judgment and accountability remaining central. My personal projects demonstrate incremental delivery, automated CI, regression testing, security-conscious design and documented review gates. [Plex Queue's repository-scoped review rules](https://github.com/AnthonyGargano/plex-queue/tree/main/.cursor/rules) illustrate how I structure and validate agent-assisted changes.
+My personal projects demonstrate incremental delivery, automated CI, regression testing, security-conscious design and documented code review gates. Engineering judgment, maintainability and accountability remain central to how I develop and operate software.
 
 ## Technical toolkit
 
