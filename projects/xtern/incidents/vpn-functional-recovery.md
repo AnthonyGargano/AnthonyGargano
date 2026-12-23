@@ -48,9 +48,11 @@ The exact upstream cause of the repeated TLS failures was not established. I did
 
 The probe injection accelerated the normal multi-check failure threshold; these timings are not a promise of outage resolution in four seconds under real network conditions. The test proved the watchdog's restart decision and functional recovery, not every possible VPN failure or the restart-budget-exhaustion path. The previous host and container cut-off tests established that direct public connections timed out when the VPN was stopped; those tests did not establish comprehensive leak protection against every possible configuration change.
 
+The operator also confirmed that firing and resolved messages for VPN DNS reconciliation and the automatic restart attempt arrived through email and Telegram.
+
 ## Operational follow-through
 
-The deployed monitoring now separates tunnel state, functional connectivity, DNS, egress-guard integrity, repeated recovery attempts and stale collection data. A second external heartbeat independently traverses Prometheus and Alertmanager. A scoped, time-limited heartbeat silence produced an external DOWN notification, followed by a recovery notification when the silence expired; both external checks were subsequently green. This confirms that the monitoring pipeline can be detected as unavailable from outside the lab even when the local system cannot notify normally. It does not test every notification integration or remove the shared host and network dependencies.
+The deployed monitoring now separates tunnel state, functional connectivity, DNS, egress-guard integrity, repeated recovery attempts and stale collection data. A second external heartbeat independently traverses Prometheus and Alertmanager. A scoped, time-limited heartbeat silence produced an external DOWN notification, followed by a recovery notification when the silence expired; both external checks were subsequently green. Email and Telegram delivery of the external outage and recovery notifications was confirmed. This confirms that the monitoring pipeline can be detected as unavailable from outside the lab even when the local system cannot notify normally. It does not test every notification integration or remove the shared host and network dependencies.
 
 ## Lessons
 
