@@ -33,14 +33,14 @@ I maintain a personal engineering lab where I build, deploy and operate automati
 
 | Project | Engineering focus |
 | --- | --- |
-| [Xtern — Self-healing Homelab](projects/xtern/README.md) | Repurposed Ubuntu server with multi-host observability, 51 alert rules and nine dashboards, 13 application checks across 11 supervised containers, five end-to-end synthetic transactions, bounded container/VPN recovery, independent external heartbeats, a private incident journal with email/Telegram replies, durable remediation auditing and live-validated functional recovery evidence. |
+| [Xtern — Self-healing Homelab](projects/xtern/README.md) | Repurposed Ubuntu reliability platform: 90 alert rules, 11 infrastructure dashboards, 13 application checks across 11 supervised containers, five synthetic transactions, bounded recovery, externally monitored heartbeats, incident journaling with verified self-healed classification, daily isolated restore verification, SMART and capacity forecasting, and an Ansible infrastructure package under deployment-readiness review. |
 | [Plex Queue](https://github.com/AnthonyGargano/plex-queue) | Distributed Python automation with Telegram-based operator workflows, multi-host orchestration, access controls, duplicate detection, audit-first storage reconciliation and optional OpenTelemetry instrumentation. [CI](https://github.com/AnthonyGargano/plex-queue/actions) |
 | Real-time market research & simulation platform (private) | Python, REST and WebSocket ingestion, parallel paper-only experiments, persistent research ledgers, cost and drawdown analysis, automated regression tests and Docker-hosted Grafana/Loki/Alloy observability. |
 | [Sudoku Desktop](https://github.com/AnthonyGargano/sukoku-desktop) | Go/Fyne desktop application, constraint-solving algorithms, validated persistence and performance benchmarks. [CI](https://github.com/AnthonyGargano/sukoku-desktop/actions) |
 
 ### Architecture highlights
 
-- **Xtern:** [infrastructure architecture, recovery workflow and validation evidence](projects/xtern/README.md).
+- **Xtern:** [infrastructure architecture, recovery workflow, data protection and deployment-readiness evidence](projects/xtern/README.md). A private version-controlled infrastructure package has passed CI validation; clean-machine installation and offsite recovery remain planned.
 - **Plex Queue:** [architecture diagram and engineering decision log](https://github.com/AnthonyGargano/plex-queue#architecture).
 - **Market research simulator:** simplified, paper-only data flow (private source and research data are not published).
 
@@ -65,4 +65,4 @@ My personal projects demonstrate incremental delivery, automated CI, regression 
 
 **Engineering & operations:** Python · SQL · Perl · Kafka · Redpanda · Amazon S3 · PostgreSQL · MariaDB · MongoDB · Linux · Docker · Grafana
 
-**Personal engineering portfolio:** Go · Python · Git · GitHub Actions · automated regression testing · OpenTelemetry · Prometheus · Loki · Tempo · Alloy · REST APIs · WebSockets · SQLite · SSH · Hyper-V · repository-scoped code and security review
+**Personal engineering portfolio:** Go · Python · Git · GitHub Actions · Ansible infrastructure packaging · automated regression testing · OpenTelemetry · Prometheus · Loki · Tempo · Alloy · REST APIs · WebSockets · SQLite · SSH · Hyper-V · repository-scoped code and security review
