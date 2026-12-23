@@ -74,7 +74,7 @@ Old counter samples can remain visible in range-based Prometheus/Grafana queries
 | Maintenance safeguards | Suppress intentional recovery attempts and application warnings during planned work; avoid unbounded application-health-based restarts |
 | Private notification drill-down | Alertmanager and Prometheus query links are reachable through the authenticated Tailscale overlay; a separate synthetic failure test verified the links in a delivered email |
 
-The new rules were loaded and evaluated successfully. Their individual failure/critical/stall paths have not all been exercised, and warning and critical notifications can overlap during escalation. Independent external heartbeat monitoring, an off-site backup copy, and additional synthetic transactions remain planned.
+The new rules were loaded and evaluated successfully. Their individual failure/critical/stall paths have not all been exercised, and warning and critical notifications can overlap during escalation. The later Xtern expansion added four additional synthetic transactions, Prometheus/Alertmanager native self-scrapes and independent external heartbeat monitoring. The monitoring-pipeline heartbeat's outage and recovery notification path was tested successfully. See the [current Xtern case study](../README.md) for the updated state; an off-site backup copy remains planned.
 
 ## Lessons
 
