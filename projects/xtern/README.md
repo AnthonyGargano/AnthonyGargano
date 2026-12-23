@@ -2,22 +2,26 @@
 
 **Reliability engineering on repurposed hardware: multi-layer observability, bounded auto-remediation, synthetic service assurance, independent failure detection and evidence-driven incident management.**
 
-[Architecture](#architecture) · [Monitoring](#monitoring-coverage) · [Application assurance](#application-assurance) · [Self-healing](#self-healing) · [External heartbeat monitoring](#external-heartbeat-monitoring) · [Incident journal](#incident-journal-and-recovery-evidence) · [Incident reports](#real-incidents) · [Validation](#validation-evidence) · [Design decisions](#engineering-decisions) · [Roadmap](#roadmap)
+[Architecture](#architecture) · [Monitoring](#monitoring-coverage) · [Application assurance](#application-assurance) · [Self-healing](#self-healing) · [External heartbeat monitoring](#external-heartbeat-monitoring) · [Incident journal](#incident-journal-and-recovery-evidence) · [Backup and recovery](#backup-and-recovery) · [Portable infrastructure](#portable-infrastructure) · [Incident reports](#real-incidents) · [Validation](#validation-evidence) · [Design decisions](#engineering-decisions) · [Roadmap](#roadmap)
 
 | Scope | Deployed as of December 23, 2026 |
 | --- | ---: |
 | Watchdog-supervised containers (journal excluded) | 11 |
 | Application health checks | 13 |
 | Prometheus scrape targets | 6 |
-| Prometheus alert rules | 51 (50 operational conditions + 1 heartbeat) |
-| Infrastructure / assurance dashboards | 9 |
+| Prometheus alert rules | 90 (89 operational conditions + 1 heartbeat) |
+| Infrastructure / assurance dashboards | 11 |
 | Scheduled end-to-end synthetic transactions | 5 |
 | Independent external heartbeat checks | 2 |
 | Local notification / operator reply channels | 2 (email and Telegram) |
-| Incident journal | Deployed, v0.1.1 |
-| Recovery audit and functional verifier | Deployed; live verification validated |
+| Incident journal | Deployed, v0.1.2 |
+| Recovery audit and functional verifier | Deployed; live self-healed classification validated |
+| Incident pipeline and reply-channel monitoring | Deployed; 30-panel dashboard |
+| Hardware and data protection | Deployed; 44-panel dashboard |
+| Backup and restore | Daily encrypted backup and scheduled isolated restore verification; first expanded drill passed |
+| Portable infrastructure package | Private Git repository; CI passed, deployment readiness in progress |
 
-These are deployment counts confirmed during the build, not continuously scraped status badges. The 51-rule count includes one intentionally always-firing heartbeat, not an incident. The expanded synthetic dashboard was visually validated; the aggregate panel count has not been recounted. The live system is private. Application health checks and synthetic transactions are tracked separately from container runtime state.
+These are deployment counts confirmed during the build, not continuously scraped status badges. The 90-rule count includes one intentionally always-firing heartbeat, not an incident. The expanded synthetic dashboard was visually validated; the aggregate panel count has not been recounted. The live system is private. Application health checks and synthetic transactions are tracked separately from container runtime state.
 
 ## Why I built it
 
@@ -110,7 +114,7 @@ flowchart LR
 
 Application telemetry and infrastructure health are complementary. Two separate outbound heartbeats allow an external service to detect missing host or monitoring-pipeline signals even when the local notification stack cannot deliver. OpenTelemetry supports application-specific signals, while Prometheus scrapes host and Windows exporters and evaluates infrastructure alarms. Alertmanager owns notification routing and deduplication independently of the n8n automation workload. The incident journal is an additional consumer, not a replacement for email, Telegram or the independent external heartbeat. It stores alert occurrences, notification receipts, operator notes and recovery evidence; watchdog actions are buffered locally if the journal is unavailable.
 
-Remote administration is restricted to the private network and authenticated overlay access. Prometheus and Alertmanager are published only on host loopback and reached through private Tailscale Serve HTTPS proxies; the external URLs are configured persistently in Docker Compose. Grafana remains accessible on the private network/overlay. Notification links open the relevant Alertmanager receiver and the original Prometheus alert query rather than an internal Docker hostname. Access relies on trusted tailnet membership and policy; no public router port forwarding is required. Outbound VPN protection permits the management path and necessary VPN bootstrap traffic while blocking ordinary Internet traffic if the VPN disconnects. Practical outage tests are described below; this is not a claim of comprehensive security certification.
+Remote administration is intended for the private network and authenticated overlay access. Network exposure and firewall-policy validation remain part of ongoing deployment review; these controls are not presented as a comprehensive access certification. Prometheus and Alertmanager are published only on host loopback and reached through private Tailscale Serve HTTPS proxies; the external URLs are configured persistently in Docker Compose. Grafana remains accessible on the private network/overlay. Notification links open the relevant Alertmanager receiver and the original Prometheus alert query rather than an internal Docker hostname. Access relies on trusted tailnet membership and policy; no public router port forwarding is required. Outbound VPN protection permits the management path and necessary VPN bootstrap traffic while blocking ordinary Internet traffic if the VPN disconnects. Practical outage tests are described below; this is not a claim of comprehensive security certification.
 
 ## Monitoring coverage
 
@@ -125,7 +129,9 @@ Remote administration is restricted to the private network and authenticated ove
 | Xtern Application Internals | 6 | Tempo native metrics availability, polling progress, index errors and history |
 | Xtern Synthetic Transactions | Expanded | Five scheduled transactions, ingestion/retrieval or response validation, duration, consecutive failures, last run/success and history |
 | Xtern NOC Platform Health | 24 | Prometheus and Alertmanager scrape/configuration health, rule evaluation, active incidents, silences, notification queues, forwarding/delivery failures and time-series activity |
-| **Total** | **9 dashboards** | **Two monitored hosts; eight Xtern dashboards** |
+| Xtern Incident Pipeline Health | 30 | Journal HTTP/database readiness, collector freshness, audit queues, worker state, functional verification backlog, and Telegram/email polling health |
+| Xtern Hardware & Data Protection | 44 | Filesystem coverage and forecasts, SMART health and scheduled self-test results, SSD endurance, backup repository and restore freshness, and protection-job status |
+| **Total** | **11 dashboards** | **Two monitored hosts; ten Xtern dashboards** |
 
 The NOC platform dashboard was deployed and visually validated. Both native scrape targets reported up, all ten new rules were loaded and healthy, and displayed rule/notification errors were zero at acceptance. Eight regression scenarios with 53 alert assertions passed. A zero at that moment is not a guarantee of future alert delivery.
 
@@ -237,7 +243,7 @@ Two isolated fault-injection tests confirmed the policy: removing tunnel DNS tri
 
 ## Alert policy
 
-The deployed configuration contains **51 Prometheus alert rules**: 23 infrastructure/recovery, 3 application health, 3 Tempo operational, 3 synthetic transaction, 8 VPN watchdog, 10 NOC platform and 1 external heartbeat rule. The heartbeat is intentionally always firing and routed exclusively to its external receiver. Examples:
+The deployed configuration contains **90 Prometheus alert rules** in ten groups: the original 51 infrastructure, application, telemetry, VPN, NOC and heartbeat rules, plus 15 incident-pipeline/communication rules, 16 hardware and data-protection rules and 8 SMART self-test rules. The heartbeat is intentionally always firing and routed exclusively to its external receiver. Examples:
 
 | Condition | Example threshold / behavior |
 | --- | --- |
@@ -328,20 +334,45 @@ The verifier runs independently about once per minute. To verify a new Docker wa
 
 Successful verification produces an authenticated, idempotent recovery action only for the exact linked watchdog-start event. The journal marks the recovery verified without forcing the source alert to resolve. On source resolution, unknown classification becomes self-healed; explicit operator classifications are preserved. A recovery event's alert retention window is **not** measured service downtime. Unrelated outage alerts, manually restarted containers and historical events are not assigned a recovery classification based on time proximity alone.
 
-The live controlled Grafana test verified the actual restart, matching incident correlation, fresh database probes, verification record and the journal's verified flag while the source alert was still firing. The transition to a final self-healed classification passed an isolated integration test; live source resolution was not yet observed at this checkpoint. A SQLite WAL filesystem sandbox issue was discovered during that test, fixed with a narrow service-specific path exception while retaining the read-only database connection and main file, and incorporated into the verifier's corrected deployment package. All 30 journal/audit tests and 11 verifier tests passed.
+The live controlled Grafana test verified the actual restart, matching incident correlation, fresh database probes, verification record and the journal's verified flag while the source alert was still firing. The transition to a final self-healed classification passed an isolated integration test and was subsequently observed in the live incident after the source alert resolved. A SQLite WAL filesystem sandbox issue was discovered during that test, fixed with a narrow service-specific path exception while retaining the read-only database connection and main file, and incorporated into the verifier's corrected deployment package. All 30 journal/audit tests and 11 verifier tests passed.
 
 [Read the controlled recovery acceptance report](incidents/verified-container-recovery.md).
 
+### Monitoring the incident pipeline itself
+
+A dedicated collector now monitors journal HTTP and database health, audit queue depth and age, recovery-worker timers and last results, delivery failures, and overdue functional verification. Independent Telegram and email poll health distinguishes channel configuration, blocked or failed workers, last success, and stale observations from an idle but healthy channel. Freshness gates suppress secondary diagnoses based on stale collector evidence. The deployed 30-panel dashboard and 15 alert rules cover this pipeline; a controlled collector pause produced incident records, followed by resolution after restoration. The freshness rule correction was validated separately. Channel polling metrics and rule tests passed; a complete live failure injection of each reply channel remains untested.
+
 ## Backup and recovery
 
-An encrypted Restic repository lives on a dedicated physical drive. The backup scope includes host configuration, local scripts, personal application directories, selected Docker volumes and staged SQLite snapshots from live applications. SQLite snapshots are checked before backup instead of blindly copying active database and WAL files.
+An encrypted Restic repository lives on a dedicated physical drive. Backups now include host configuration, local scripts, personal application directories, selected Docker volumes, consistent SQLite snapshots of n8n, both Grafana databases and the incident journal, plus persistent recovery state and queued events. Active database files and journals are excluded in favor of verified snapshots.
 
-- Daily backup: seven daily, four weekly and six monthly snapshots.
-- Weekly repository prune and full data-read verification.
-- UUID/mount verification prevents accidentally writing the backup repository onto the OS disk when the backup drive is unavailable.
-- A restore test recovered a host configuration file and a consistent n8n SQLite database snapshot to a temporary location.
+- Daily snapshot retention: seven daily, four weekly and six monthly snapshots.
+- Weekly repository maintenance and full data-read verification is scheduled; the first scheduled execution has not yet been observed.
+- Mountpoint and filesystem identity checks prevent backups from writing to the OS disk when the backup drive is missing.
+- A separate daily isolated restore-verification job restores selected files to a temporary directory, validates the backup manifest, checks SQLite integrity and required schemas, and confirms the presence of required configuration and credential files without revealing their contents.
+- The first expanded live restore drill passed: four databases, seven staged files and fifteen required configuration files were validated. No pending recovery queue records were present in that particular snapshot; the queue format and integrity checks are also covered by automated tests. The restore timer is enabled; its first scheduled run remains to be observed.
 
-The newly deployed incident journal database, recovery spool and verifier state need explicit backup-scope and restore validation; they are not claimed as covered merely because other SQLite snapshots are backed up. Not all historical telemetry volumes, full media libraries or bare-metal system images are captured. The backup is local to the same machine; it is not a complete off-site disaster recovery strategy. Repository credentials and notification secrets are not included in this public documentation.
+Historical Kafka messages, Prometheus/Loki/Tempo telemetry, Alertmanager state, media/scratch/archive drives and Docker images are outside current snapshot coverage. The local backup is not an offsite copy, and the isolated drill does not start restored applications or verify a bare-metal rebuild. Independent access to decryption credentials is a recovery requirement.
+
+### Hardware health and capacity planning
+
+All five physical drive roles are monitored. The expanded hardware/data-protection dashboard includes drive error trends, SSD endurance indicators, filesystem capacity predictions, backup and restore freshness, and self-test history. Capacity predictions require sufficient historical samples and are extrapolations, not guarantees of a failure date.
+
+SMART short tests are scheduled weekly; extended tests are staggered across drives monthly. Monitoring distinguishes test results, overdue successful tests, test-log collection and schedule drift. A previously overdue short test on the backup drive passed during controlled validation. Existing lifetime disk error counts remain baselines for trend monitoring rather than proof of imminent failure. A separate archive-drive warning identifies existing reallocated sectors; an overall SMART pass is not a guarantee against future disk failure.
+
+## Portable infrastructure
+
+The deployed environment has been captured in a separate **private** Git repository as an Ansible-based platform, with reviewed configuration templates, application source, systemd units, provenance records, existing regression tests and a disaster-recovery runbook. This public case study does not expose the live configurations, credentials, or repository contents.
+
+| Deployment profile | Intended use | Status |
+| --- | --- | --- |
+| Primary | Full application hosting, observability, incident management, local backup and remediation | Baseline captured; deployment validation pending |
+| Remote backup | Separate-site encrypted backup reception, hardware monitoring and restore verification | Profile scaffold; authenticated reception, independent storage validation and end-to-end copy/restore pending |
+| Application node | Selected applications, local backup, health monitoring and recovery | Profile scaffold; profile-scoped dependencies and functional acceptance pending |
+
+Five reconstructed host-program templates were rendered and reconciled against the running installation. All five GitHub Actions validation jobs passed on the merged private baseline: Python tests, Ansible syntax, isolated Prometheus rule scenarios, rendered Compose validation and secret-pattern checks. These checks are separate from functional deployment tests.
+
+An independent source review identified additional installation blockers, including prerequisite provisioning, inventory precedence, profile-specific backup sources and restore paths, container data permissions, service activation, and remote backup reception. The next development phase will address those gaps and validate idempotent execution on isolated machines. Production was not targeted by the packaging work. A clean-machine install, offsite replication and bare-metal restoration remain acceptance milestones rather than completed features.
 
 ## Real incidents
 
@@ -371,7 +402,7 @@ The following checks were performed against the actual personal lab. No producti
 | VPN recovery | Host and n8n reported the same VPN public IPv4 address after reconnection |
 | DNS routing | Ordinary DNS queries used VPN DNS when connected; stopped-tunnel test prevented ordinary lookup while VPN bootstrap resolution remained available |
 | Storage validation | Both added disks detected; extended SMART tests completed without error; known historical disk errors retained as baselines |
-| Backup restoration | Restored configuration matched the original; restored n8n SQLite database passed `PRAGMA quick_check` |
+| Backup restoration | Original configuration/n8n recovery passed; expanded isolated drill verified four databases, seven staged files and fifteen required configuration files; timer enabled |
 | Monitoring | Six targets confirmed up across validation: host, workstation, application collector, Tempo, Prometheus and Alertmanager; host textfile scrape error reported zero |
 | Notification delivery | Synthetic alert received through both email and Telegram |
 | Controlled failure injection | Stopped a Grafana container; watchdog started it; the follow-up check within 150 seconds showed it running again |
@@ -389,11 +420,14 @@ The following checks were performed against the actual personal lab. No producti
 | VPN restart self-healing | Three isolated probe failures automatically requested a real VPN restart; changed invocation and healthy connectivity/DNS/guard verified in about four seconds; restart and DNS repair firing/resolved notifications confirmed in both channels |
 | External host and monitoring heartbeat | Host ping returned HTTP 200; dedicated Alertmanager receiver active; webhook attempt with zero failures |
 | External dead-man failure injection | Heartbeat-only silence caused the hosted pipeline check to go DOWN; both checks returned green after expiry; outage and recovery notifications received via email and Telegram |
-| NOC platform | 51 total loaded rules, ten new NOC platform rules healthy/inactive, 24-panel platform dashboard visually validated; eight rule-test scenarios and 53 assertions passed |
+| NOC platform | Initial 51-rule checkpoint and 24-panel platform dashboard validated; eight rule-test scenarios and 53 assertions passed. Later live inventory confirmed 90 loaded rules. |
 | Incident journal and replies | Alert occurrence created and resolved, direct Telegram acknowledgment and ordinary email note linked to matching incident; original alert receipts retained |
 | Durable recovery audit | 30 journal/audit regression tests passed; local test record delivered; isolated disposable container automatically started and both records linked to a single incident |
-| Functional recovery verification | 11 verifier tests passed, including authenticated classification integration; actual Grafana watchdog-start identity, fresh functional probe evidence and verified flag confirmed in live incident, final live alert resolution pending |
+| Functional recovery verification | 11 verifier tests passed, including authenticated classification integration; actual Grafana watchdog-start identity, fresh functional probe evidence and verified flag confirmed in live incident, subsequent source resolution and final self-healed classification confirmed |
 | Verification runtime correction | SQLite WAL sandbox access initially failed; narrow systemd path exception restored verification without another application restart. Corrected verifier deployment package prepared |
+| Incident pipeline monitoring | Collector pause generated stale-pipeline incidents; restoration resolved them; freshness rule tests and independent channel metrics validated |
+| Hardware and protection monitoring | Five drive roles visible; SMART self-test schedule and history collected; backup-drive short test passed; 44-panel hardware/protection dashboard provisioned |
+| Infrastructure packaging | Private baseline committed; five reconstructed templates reconciled; all five CI jobs passed; independent static source review identified deployment blockers |
 
 The controlled container failure demonstrated **detection → automatic recovery → verified runtime state → persistent event → operator notification**, without a manual container start. The application probe injection separately proved **detection → alert evaluation → notification → remote drill-down** without an outage. The real Tempo incident adds **diagnosis → targeted repair → functional verification → preventive monitoring**. The VPN incident similarly drove a targeted recovery policy and two controlled acceptance tests. External heartbeat detection adds monitoring from outside the local failure domain. The new journal closes the audit loop with operator acknowledgment, exact recovery evidence and functional verification. These are distinct operational workflows, not a claim that the system self-heals every type of failure.
 
@@ -404,7 +438,7 @@ The controlled container failure demonstrated **detection → automatic recovery
 | Keep monitoring, alert delivery and watchdog independent of n8n | An n8n outage must not prevent its own recovery or notification. The platform still has a single physical host failure domain. |
 | Use host-level collectors and systemd timers | Reuse the installed exporter and avoid giving a monitoring container privileged Docker control. Sampling does not provide exact timestamps for every short native restart. |
 | Use a bounded remediation allowlist | Limit recovery scope and avoid interfering with planned maintenance; this is not a general-purpose orchestration system. |
-| Provision Grafana and alert rules as configuration | Repeatable deployment and reviewable dashboard definitions. This public case study does not yet contain a reproducible installer or the original live configuration. |
+| Provision Grafana and alert rules as configuration | Repeatable deployment and reviewable dashboard definitions. The private package captures configuration and deployment roles; the public case study omits live configuration. Clean installation is not yet accepted. |
 | Separate current state from historical errors | A nonzero lifetime SMART or container restart counter is not proof of a current incident; alert on changes and persistent conditions. |
 | Test restoration and controlled failure | A successful backup job or green dashboard alone is insufficient evidence of recoverability. |
 | Separate runtime, readiness, native internals and synthetic operations | A running container can be unready and a ready service can have failing internal operations. Use independent evidence before deciding on recovery. |
@@ -413,24 +447,25 @@ The controlled container failure demonstrated **detection → automatic recovery
 | Preserve private management and VPN boundaries | Do not trade fail-closed egress for convenience. Functional probes, lifecycle DNS hooks and bounded restart recovery address degraded VPN behavior without disabling the guard. |
 | Monitor the monitoring platform externally | Separate direct host and Prometheus → Alertmanager heartbeat checks detect common failure modes outside the local host; the external provider and shared host/VPN path remain dependencies. |
 | Isolate functional test traffic | Dedicated synthetic streams, topic and workflow avoid interacting with real application requests and keep test volume bounded. |
-| Decouple recovery from the incident journal | Durable local spool and retrying delivery prevent a journal outage from holding up watchdog actions. Queue backlog and delivery freshness still need monitoring. |
+| Decouple recovery from the incident journal | Durable local spool and retrying delivery prevent a journal outage from holding up watchdog actions. Queue backlog, worker freshness and delivery failures are now monitored. |
 | Correlate by exact attempt and incarnation, not timing alone | Avoid assigning a recovery to an unrelated alert or accepting old probe results. Require current process identity and multiple post-restart probe cycles before marking functional recovery. |
 | Keep acknowledgment, source resolution and recovery classification distinct | Operator comments do not clear monitoring conditions. Verified evidence can be present while a restart event is firing; event retention time is not an outage duration. |
 | Test both configuration and runtime behavior | Prometheus rule tests cover evaluation logic; controlled runtime tests provide separate proof of detection and recovery. |
 
 ## Roadmap
 
-- Add incident-journal pipeline monitoring: journal readiness, durable queue depth and oldest age, delivery failures, verifier freshness, pending functional verification and classification retries.
-- Extend exact incident correlation to PIA and DNS recovery; add full native NOC operational evidence to Prometheus/Alertmanager recovery verification.
-- Confirm live self-healed classification after source resolution; retain the distinction between alert retention and actual outage duration.
-- Validate consistent backup and restoration of the incident journal, recovery spool and verifier state.
-- Exercise the independent host heartbeat failure/recovery path separately; the scoped monitoring-pipeline silence test has already proved external DOWN/UP detection and notification.
-- Exercise synthetic critical notification delivery, stale collector and Tempo polling-stall alert paths; add warning/critical inhibition to reduce duplicate escalation notifications.
-- Maintain the distinction between application readiness, service functionality and durable persistence; consider dependency-aware recovery only with explicit policies.
-- Exercise restart-instability and retry-exhaustion cases safely; those rules are configured but not yet failure-injection tested.
-- Add an off-site backup copy; both external heartbeat checks are now deployed, but a shared VPN/host failure still affects both ping paths.
-- Publish sanitized configuration templates and automated tests for the watchdog and collectors.
-- Extend the deployed lightweight incident journal with incident analytics, recovery outcomes and history reporting; keep operational metadata separate from real availability measurements.
+**Completed since the initial build:** journal/worker/communication-channel monitoring; live self-healed classification; expanded encrypted backup and isolated restore verification; hardware and capacity forecasting; scheduled SMART self-tests; private infrastructure source capture and CI validation.
+
+**Next engineering milestones:**
+
+- Resolve the deployment-readiness findings and prove profile-specific installation, service activation, permissions, safe storage handling, idempotency and rollback on a separate machine.
+- Validate independent access to recovery credentials and complete a replacement-host recovery drill, including restored application startup and acceptance checks.
+- Add an authenticated, encrypted offsite backup repository and validate copy, retention, freshness monitoring and isolated restoration independently of the primary host.
+- Observe the first scheduled weekly repository check and daily restore verification; monitor disk trends and accumulate sufficient history for capacity forecasts.
+- Extend exact incident correlation to VPN/DNS recovery and add full native NOC operational evidence to Prometheus/Alertmanager recovery verification.
+- Close monitoring security and coverage gaps, including network exposure policy validation, incident-journal recovery policy, warning/critical inhibition, and individual inbound reply-channel failure drills.
+- Exercise remaining controlled failure scenarios (independent host heartbeat, critical synthetic notification, stale collectors, Tempo polling stall and retry exhaustion).
+- Extend the incident journal with history analytics and recovery outcomes while distinguishing alert retention, service functionality and actual downtime.
 
 ## Related personal project
 
