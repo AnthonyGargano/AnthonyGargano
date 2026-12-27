@@ -33,14 +33,14 @@ I maintain a personal engineering lab where I build, deploy and operate automati
 
 | Project | Engineering focus |
 | --- | --- |
-| [Xtern — Self-healing Homelab](projects/xtern/README.md) | Repurposed Ubuntu reliability platform: 90 alert rules, 11 infrastructure dashboards, 13 application checks across 11 supervised containers, five synthetic transactions, bounded recovery, externally monitored heartbeats, incident journaling with verified self-healed classification, daily isolated restore verification, SMART and capacity forecasting, and an Ansible infrastructure package under deployment-readiness review. |
+| [Xtern — Self-healing Homelab](projects/xtern/README.md) | Ubuntu reliability platform: 90 alert rules, 11 dashboards, five synthetic transactions, bounded self-healing, incident journaling, encrypted backup and recovery, reproducible Ansible deployments, and transactional firewall changes validated in isolated labs. |
 | [Plex Queue](https://github.com/AnthonyGargano/plex-queue) | Distributed Python automation with Telegram-based operator workflows, multi-host orchestration, access controls, duplicate detection, audit-first storage reconciliation and optional OpenTelemetry instrumentation. [CI](https://github.com/AnthonyGargano/plex-queue/actions) |
 | Real-time market research & simulation platform (private) | Python, REST and WebSocket ingestion, parallel paper-only experiments, persistent research ledgers, cost and drawdown analysis, automated regression tests and Docker-hosted Grafana/Loki/Alloy observability. |
 | [Sudoku Desktop](https://github.com/AnthonyGargano/sukoku-desktop) | Go/Fyne desktop application, constraint-solving algorithms, validated persistence and performance benchmarks. [CI](https://github.com/AnthonyGargano/sukoku-desktop/actions) |
 
 ### Architecture highlights
 
-- **Xtern:** [infrastructure architecture, recovery workflow, data protection and deployment-readiness evidence](projects/xtern/README.md). A private version-controlled infrastructure package has passed CI validation; clean-machine installation and offsite recovery remain planned.
+- **Xtern:** [infrastructure architecture, recovery workflow, data protection and deployment-readiness evidence](projects/xtern/README.md). Clean-machine application-node deployment, idempotent configuration, transactional firewall rollback, and authenticated remote backup and independent restore have been demonstrated across isolated Linux VMs. Scheduled replication is enabled; the first unattended new-snapshot transfer remains under acceptance testing.
 - **Plex Queue:** [architecture diagram and engineering decision log](https://github.com/AnthonyGargano/plex-queue#architecture).
 - **Market research simulator:** simplified, paper-only data flow (private source and research data are not published).
 
@@ -59,10 +59,18 @@ flowchart LR
 
 ## Development & delivery practices
 
-My personal projects demonstrate incremental delivery, automated CI, regression testing, security-conscious design and documented code review gates. Engineering judgment, maintainability and accountability remain central to how I develop and operate software.
+I apply the same engineering leadership practices to my personal projects that I bring to professional software delivery: define the architecture, set acceptance criteria, delegate implementation, review the evidence and own the deployment decisions.
+
+In Xtern, I directed an AI-assisted engineering workflow with distinct implementation and independent-review roles. The coding tools accelerate execution; engineering judgment, standards and accountability remain with me.
+
+- **Architectural governance:** profile-based deployments, least-privilege controls, secure network boundaries and explicit service activation gates.
+- **Quality and change management:** automated regression tests, independently reviewed patches, clean-baseline acceptance, configuration idempotence and transactional rollback. A timed rollback was exercised on a live lab after an unconfirmed firewall change; a later independently confirmed deployment passed.
+- **Operational resilience:** end-to-end synthetic assurance, bounded recovery, encrypted local and remote backups, identity and integrity checks, duplicate prevention and independent restore drills.
+
+These are documented lab outcomes, not claims of production rollout or geographically separate disaster recovery.
 
 ## Technical toolkit
 
 **Engineering & operations:** Python · SQL · Perl · Kafka · Redpanda · Amazon S3 · PostgreSQL · MariaDB · MongoDB · Linux · Docker · Grafana
 
-**Personal engineering portfolio:** Go · Python · Git · GitHub Actions · Ansible infrastructure packaging · automated regression testing · OpenTelemetry · Prometheus · Loki · Tempo · Alloy · REST APIs · WebSockets · SQLite · SSH · Hyper-V · repository-scoped code and security review
+**Personal engineering portfolio:** Go · Python · Git · GitHub Actions · Ansible infrastructure packaging · automated regression testing · OpenTelemetry · Prometheus · Loki · Tempo · Alloy · REST APIs · WebSockets · SQLite · SSH · Hyper-V · systemd · nftables · Tailscale · Restic · AI-assisted engineering governance · repository-scoped code and security review
