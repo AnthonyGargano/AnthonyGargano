@@ -19,7 +19,7 @@
 | Incident pipeline and reply-channel monitoring | Deployed; 30-panel dashboard |
 | Hardware and data protection | Deployed; 44-panel dashboard |
 | Backup and restore | Daily encrypted backup and scheduled isolated restore verification; first expanded drill passed |
-| Portable infrastructure package | Private Git repository; CI passed, deployment readiness in progress |
+| Portable infrastructure package | Private Git repository; CI passed on the December 23 baseline; subsequent lab acceptance documented below |
 
 These are deployment counts confirmed during the build, not continuously scraped status badges. The 90-rule count includes one intentionally always-firing heartbeat, not an incident. The expanded synthetic dashboard was visually validated; the aggregate panel count has not been recounted. The live system is private. Application health checks and synthetic transactions are tracked separately from container runtime state.
 
@@ -362,17 +362,31 @@ SMART short tests are scheduled weekly; extended tests are staggered across driv
 
 ## Portable infrastructure
 
-The deployed environment has been captured in a separate **private** Git repository as an Ansible-based platform, with reviewed configuration templates, application source, systemd units, provenance records, existing regression tests and a disaster-recovery runbook. This public case study does not expose the live configurations, credentials, or repository contents.
+The deployed environment has been captured in a separate **private** Git repository as an Ansible-based platform, with reviewed configuration templates, application source, systemd units, provenance records, regression tests and a disaster-recovery runbook. This public case study does not expose live configurations, credentials, or repository contents.
 
-| Deployment profile | Intended use | Status |
+### Isolated deployment acceptance — December 27, 2026
+
+Two separate Ubuntu VMs on a Hyper-V lab host were used to validate application-node and remote-backup profiles against clean OS baselines. The original physical system was not targeted by this acceptance work. The VMs provide logical and repository isolation, not geographic separation or independent physical failure domains.
+
+| Deployment profile | Intended use | Acceptance status |
 | --- | --- | --- |
 | Primary | Full application hosting, observability, incident management, local backup and remediation | Baseline captured; deployment validation pending |
-| Remote backup | Separate-site encrypted backup reception, hardware monitoring and restore verification | Profile scaffold; authenticated reception, independent storage validation and end-to-end copy/restore pending |
-| Application node | Selected applications, local backup, health monitoring and recovery | Profile scaffold; profile-scoped dependencies and functional acceptance pending |
+| Remote backup | Authenticated encrypted backup reception and independent restore | Lab receiver, append-only HTTPS reception, pinned TLS, restricted overlay access, independently encrypted repository and isolated recovery accepted |
+| Application node | Selected applications, local backup, health monitoring and recovery | Clean-baseline installation, scoped activation, n8n workflow, monitoring, watchdog, local backup/restore and reboot persistence accepted |
 
-Five reconstructed host-program templates were rendered and reconciled against the running installation. All five GitHub Actions validation jobs passed on the merged private baseline: Python tests, Ansible syntax, isolated Prometheus rule scenarios, rendered Compose validation and secret-pattern checks. These checks are separate from functional deployment tests.
+Five reconstructed host-program templates were rendered and reconciled against the running installation. All five GitHub Actions validation jobs passed on the merged private baseline: Python tests, Ansible syntax, isolated Prometheus rule scenarios, rendered Compose validation and secret-pattern checks. The subsequent lab campaign added targeted regression and behavioral tests alongside functional deployment evidence.
 
-An independent source review identified additional installation blockers, including prerequisite provisioning, inventory precedence, profile-specific backup sources and restore paths, container data permissions, service activation, and remote backup reception. The next development phase will address those gaps and validate idempotent execution on isolated machines. Production was not targeted by the packaging work. A clean-machine install, offsite replication and bare-metal restoration remain acceptance milestones rather than completed features.
+### Engineering governance and controlled deployment
+
+I directed implementation and independent review as separate roles, using AI coding assistants to accelerate execution while retaining ownership of architecture, review findings, acceptance criteria and deployment decisions. Each stage had explicit scope, stop conditions, regression requirements and an independently reviewed change set. Review findings drove corrections rather than being waived to preserve a schedule.
+
+- **Clean-baseline installation:** verified package startup suppression, storage identity and mount guards, profile-scoped services, dedicated application runtime permissions and unchanged repeated applies.
+- **Transactional change management:** arm and verify timed firewall rollback before modifying the live policy; confirm only from a separate management session. An actual unconfirmed transaction rolled back successfully. A later independently confirmed retry passed live traffic checks, service restarts and idempotent reapply.
+- **Operational validation:** disposable workflow execution, bounded watchdog recovery and restart-budget testing, reboot persistence, encrypted local backup, independently verified restore and isolated application startup.
+- **Remote protection:** authenticated append-only reception over a restricted private overlay, separate repository encryption, pinned TLS, explicit filesystem and repository identity checks, and source-to-destination snapshot correspondence. A manually replicated snapshot was independently restored and its data integrity verified without contacting the source.
+- **Replication automation:** packaged a scheduled service with durable successful-backup eligibility, shared locking, fail-closed identity checks, retry handling and distinct transfer, verification and backlog metrics. A controlled service run verified an existing remote snapshot with zero eligible backlog and no duplicate or unnecessary transfer. The scheduler is enabled; its first unattended transfer of a new daily snapshot remains under acceptance testing.
+
+The Stage 8A deployment and rollback evidence is preserved on the reviewed private feature branch. The Stage 8B timer activation and manual verification have passed live checks; check-mode certificate validation and durable lab activation configuration still require correction before final acceptance. Full primary-profile deployment, remote retention and maintenance, geographic disaster recovery, and bare-metal recovery are not claimed complete.
 
 ## Real incidents
 
@@ -427,7 +441,8 @@ The following checks were performed against the actual personal lab. No producti
 | Verification runtime correction | SQLite WAL sandbox access initially failed; narrow systemd path exception restored verification without another application restart. Corrected verifier deployment package prepared |
 | Incident pipeline monitoring | Collector pause generated stale-pipeline incidents; restoration resolved them; freshness rule tests and independent channel metrics validated |
 | Hardware and protection monitoring | Five drive roles visible; SMART self-test schedule and history collected; backup-drive short test passed; 44-panel hardware/protection dashboard provisioned |
-| Infrastructure packaging | Private baseline committed; five reconstructed templates reconciled; all five CI jobs passed; independent static source review identified deployment blockers |
+| Infrastructure packaging | Private baseline committed; baseline CI passed; independent source review drove remediation; application-node and receiver deployment validated in separate VMs, including timed firewall rollback and unchanged reapply |
+| Backup replication lab | Independently encrypted destination; manual copy and repeat-copy duplicate prevention; receiver-local full data-read check and isolated recovery passed; automatic timer enabled with new-snapshot transfer acceptance pending |
 
 The controlled container failure demonstrated **detection → automatic recovery → verified runtime state → persistent event → operator notification**, without a manual container start. The application probe injection separately proved **detection → alert evaluation → notification → remote drill-down** without an outage. The real Tempo incident adds **diagnosis → targeted repair → functional verification → preventive monitoring**. The VPN incident similarly drove a targeted recovery policy and two controlled acceptance tests. External heartbeat detection adds monitoring from outside the local failure domain. The new journal closes the audit loop with operator acknowledgment, exact recovery evidence and functional verification. These are distinct operational workflows, not a claim that the system self-heals every type of failure.
 
@@ -438,7 +453,7 @@ The controlled container failure demonstrated **detection → automatic recovery
 | Keep monitoring, alert delivery and watchdog independent of n8n | An n8n outage must not prevent its own recovery or notification. The platform still has a single physical host failure domain. |
 | Use host-level collectors and systemd timers | Reuse the installed exporter and avoid giving a monitoring container privileged Docker control. Sampling does not provide exact timestamps for every short native restart. |
 | Use a bounded remediation allowlist | Limit recovery scope and avoid interfering with planned maintenance; this is not a general-purpose orchestration system. |
-| Provision Grafana and alert rules as configuration | Repeatable deployment and reviewable dashboard definitions. The private package captures configuration and deployment roles; the public case study omits live configuration. Clean installation is not yet accepted. |
+| Provision Grafana and alert rules as configuration | Repeatable deployment and reviewable dashboard definitions. The private package captures configuration and deployment roles; the public case study omits live configuration. Clean application-node installation and receiver deployment are accepted in the isolated lab; the full primary profile remains pending. |
 | Separate current state from historical errors | A nonzero lifetime SMART or container restart counter is not proof of a current incident; alert on changes and persistent conditions. |
 | Test restoration and controlled failure | A successful backup job or green dashboard alone is insufficient evidence of recoverability. |
 | Separate runtime, readiness, native internals and synthetic operations | A running container can be unready and a ready service can have failing internal operations. Use independent evidence before deciding on recovery. |
@@ -454,13 +469,13 @@ The controlled container failure demonstrated **detection → automatic recovery
 
 ## Roadmap
 
-**Completed since the initial build:** journal/worker/communication-channel monitoring; live self-healed classification; expanded encrypted backup and isolated restore verification; hardware and capacity forecasting; scheduled SMART self-tests; private infrastructure source capture and CI validation.
+**Completed since the initial build:** journal/worker/communication-channel monitoring; live self-healed classification; expanded encrypted backup and isolated restore verification; hardware and capacity forecasting; scheduled SMART self-tests; private infrastructure source capture and CI validation; isolated application-node and secure remote-receiver deployment; tested transactional firewall rollback; independently verified remote copy and recovery.
 
 **Next engineering milestones:**
 
-- Resolve the deployment-readiness findings and prove profile-specific installation, service activation, permissions, safe storage handling, idempotency and rollback on a separate machine.
-- Validate independent access to recovery credentials and complete a replacement-host recovery drill, including restored application startup and acceptance checks.
-- Add an authenticated, encrypted offsite backup repository and validate copy, retention, freshness monitoring and isolated restoration independently of the primary host.
+- Complete unattended new-snapshot replication acceptance, independently verify the transferred snapshot and restore, and close the check-mode and activation-persistence findings.
+- Validate remote maintenance and retention under separate authorization, independent recovery credentials and a full replacement-host recovery drill.
+- Validate the full primary deployment profile and extend the logically separate VM receiver to a geographically separate backup host with independent physical failure domains.
 - Observe the first scheduled weekly repository check and daily restore verification; monitor disk trends and accumulate sufficient history for capacity forecasts.
 - Extend exact incident correlation to VPN/DNS recovery and add full native NOC operational evidence to Prometheus/Alertmanager recovery verification.
 - Close monitoring security and coverage gaps, including network exposure policy validation, incident-journal recovery policy, warning/critical inhibition, and individual inbound reply-channel failure drills.
