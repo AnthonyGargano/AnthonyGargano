@@ -28,14 +28,16 @@ I like building things that solve problems I run into. My home lab gives me a pl
 | --- | --- |
 | [Xtern — Self-healing homelab](projects/xtern/README.md) | Repurposed hardware running Linux, Docker, monitoring, automated recovery, and encrypted backups. I've also been packaging the infrastructure with Ansible and validating recovery and rollback in isolated lab environments. |
 | [Plex Queue](https://github.com/AnthonyGargano/plex-queue) | Built so I can manage my Plex library from Telegram when I'm away from my computer, across multiple hosts and drives. Includes duplicate detection, access controls, automated tests and optional OpenTelemetry monitoring. [CI](https://github.com/AnthonyGargano/plex-queue/actions) |
-| Real-time market research and simulation (private) | Python application for running ten parallel paper-only experiments, collecting data and comparing results. Includes automated tests and Grafana/Loki/Alloy monitoring. |
+| Real-time market research and simulation (private) | Python application for running parallel paper-only experiments, collecting data and comparing results. Includes automated tests and Grafana/Loki/Alloy monitoring. |
 | [Sudoku Desktop](https://github.com/AnthonyGargano/sukoku-desktop) | A Go/Fyne desktop game with puzzle generation, solving algorithms, persistence, tests and benchmarks. [CI](https://github.com/AnthonyGargano/sukoku-desktop/actions) |
 
 Xtern's [case study](projects/xtern/README.md) covers the architecture, real incidents, recovery tests and deployment status. I've demonstrated repeatable configuration, timed firewall rollback, and encrypted backup replication across two isolated Linux VMs. The first unattended backup, replication and restore-verification cycle passed, and an independent receiver-side restore verified the transferred snapshot. All 11 disposable integration tests and all 12 GitHub Actions jobs passed for the reviewed code. Final closeout is waiting on one more scheduled cycle after operational hardening. This isn't a production rollout or geographically separate disaster recovery.
 
 ## How I work
 
-I use AI coding tools to help me build things that would otherwise take considerably more of my time. With Xtern, I set the requirements, reviewed the code, built and tested it locally in Docker containers, and worked through the issues as they came up. When something doesn't work as expected, I dig into it, adjust the approach and test it again.
+I use AI coding tools to help me build things that would otherwise take considerably more of my time. I set the requirements and acceptance criteria, review the implementation myself, and test it locally before approving changes.
+
+I designed and documented separate code-review (Bugbot) and security-review gates for my AI-assisted development workflow. Findings go back into implementation, and both reviews are repeated until the findings are resolved. I use regression tests, independent validation and credential scanning alongside that process, and retain operator approval for releases. A passing test suite isn't proof that every failure mode has been covered; when a review finds something we missed, I fix it and test again.
 
 ## Tools I work with
 
