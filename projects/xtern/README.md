@@ -1,6 +1,6 @@
 # Xtern — Self-healing homelab
 
-**Reliability engineering on repurposed hardware: multi-layer observability, bounded auto-remediation, synthetic service assurance, independent failure detection and evidence-driven incident management.**
+**A home lab built on spare hardware, with monitoring, automated recovery, infrastructure automation and encrypted backups. A place for me to experiment with ideas and technologies I've worked with professionally.**
 
 [Architecture](#architecture) · [Monitoring](#monitoring-coverage) · [Application assurance](#application-assurance) · [Self-healing](#self-healing) · [External heartbeat monitoring](#external-heartbeat-monitoring) · [Incident journal](#incident-journal-and-recovery-evidence) · [Backup and recovery](#backup-and-recovery) · [Portable infrastructure](#portable-infrastructure) · [Incident reports](#real-incidents) · [Validation](#validation-evidence) · [Design decisions](#engineering-decisions) · [Roadmap](#roadmap)
 
@@ -376,9 +376,13 @@ Two separate Ubuntu VMs on a Hyper-V lab host were used to validate application-
 
 Five reconstructed host-program templates were rendered and reconciled against the running installation. All five GitHub Actions validation jobs passed on the merged private baseline: Python tests, Ansible syntax, isolated Prometheus rule scenarios, rendered Compose validation and secret-pattern checks. The subsequent lab campaign added targeted regression and behavioral tests alongside functional deployment evidence.
 
-### Engineering governance and controlled deployment
+### How I build and test changes
 
-I use AI coding assistants to help with implementation and review, but I don't take their output at face value. I set the architecture and acceptance criteria, directed separate implementation and review workflows, reviewed the code myself, and built and tested it locally in Docker containers. I checked the findings against the actual behavior, revised my prompts and directed corrections when the evidence fell short. Each stage had a defined scope, stop conditions and regression requirements; I made the final decision about whether to proceed. Separate agent and test workflows are not a claim of third-party human review or certification.
+I've approached this project much the same way I approach development at work. I define what needs to be built, how it should behave and what needs to be tested before moving forward.
+
+I've used AI coding agents for implementation and separate code reviews, but I've also reviewed the code myself, built and tested it locally in Docker containers, and validated the results. When a test doesn't actually prove what it's supposed to, we go back and fix it.
+
+The goal isn't just to get something working. It's to know what happens when it stops working, how it recovers and whether I can deploy it again without having to rebuild everything manually.
 
 - **Clean-baseline installation:** verified package startup suppression, storage identity and mount guards, profile-scoped services, dedicated application runtime permissions and unchanged repeated applies.
 - **Transactional change management:** arm and verify timed firewall rollback before modifying the live policy; confirm only from a separate management session. An actual unconfirmed transaction rolled back successfully. A later independently confirmed retry passed live traffic checks, service restarts and idempotent reapply.
@@ -441,7 +445,7 @@ The following checks were performed against the actual personal lab. No producti
 | Verification runtime correction | SQLite WAL sandbox access initially failed; narrow systemd path exception restored verification without another application restart. Corrected verifier deployment package prepared |
 | Incident pipeline monitoring | Collector pause generated stale-pipeline incidents; restoration resolved them; freshness rule tests and independent channel metrics validated |
 | Hardware and protection monitoring | Five drive roles visible; SMART self-test schedule and history collected; backup-drive short test passed; 44-panel hardware/protection dashboard provisioned |
-| Infrastructure packaging | Private baseline committed; baseline CI passed; independent source review drove remediation; application-node and receiver deployment validated in separate VMs, including timed firewall rollback and unchanged reapply |
+| Infrastructure packaging | Private baseline committed; baseline CI passed; separate AI-assisted source review and my own code review drove remediation; application-node and receiver deployment validated in separate VMs, including timed firewall rollback and unchanged reapply |
 | Backup replication lab | Independently encrypted destination; manual copy and repeat-copy duplicate prevention; receiver-local full data-read check and isolated recovery passed; automatic timer enabled with new-snapshot transfer acceptance pending |
 
 The controlled container failure demonstrated **detection → automatic recovery → verified runtime state → persistent event → operator notification**, without a manual container start. The application probe injection separately proved **detection → alert evaluation → notification → remote drill-down** without an outage. The real Tempo incident adds **diagnosis → targeted repair → functional verification → preventive monitoring**. The VPN incident similarly drove a targeted recovery policy and two controlled acceptance tests. External heartbeat detection adds monitoring from outside the local failure domain. The new journal closes the audit loop with operator acknowledgment, exact recovery evidence and functional verification. These are distinct operational workflows, not a claim that the system self-heals every type of failure.
