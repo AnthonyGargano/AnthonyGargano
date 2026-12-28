@@ -382,7 +382,7 @@ Five reconstructed host-program templates were rendered and reconciled against t
 
 I've approached this project much the same way I approach development at work. I define what needs to be built, how it should behave and what needs to be tested before moving forward.
 
-I've used AI coding agents for implementation and separate code reviews, but I've also reviewed the code myself, built and tested it locally in Docker containers, and validated the results. When a test doesn't actually prove what it's supposed to, we go back and fix it.
+I've designed and documented separate code-review (Bugbot) and security-review gates for my AI-assisted implementation workflow. Findings are corrected and both reviews are repeated before I approve a release. I also review the code myself, run regression tests, build and test locally in Docker containers, and validate the results independently. When a test doesn't actually prove what it's supposed to, we go back and fix it. These are review and release practices, not a guarantee that a passing review eliminates every defect.
 
 The goal isn't just to get something working. It's to know what happens when it stops working, how it recovers and whether I can deploy it again without having to rebuild everything manually.
 
