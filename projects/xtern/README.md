@@ -378,7 +378,7 @@ Five reconstructed host-program templates were rendered and reconciled against t
 
 ### Engineering governance and controlled deployment
 
-I directed implementation and independent review as separate roles, using AI coding assistants to accelerate execution while retaining ownership of architecture, review findings, acceptance criteria and deployment decisions. Each stage had explicit scope, stop conditions, regression requirements and an independently reviewed change set. Review findings drove corrections rather than being waived to preserve a schedule.
+I use AI coding assistants to help with implementation and review, but I don't take their output at face value. I set the architecture and acceptance criteria, directed separate implementation and review workflows, reviewed the code myself, and built and tested it locally in Docker containers. I checked the findings against the actual behavior, revised my prompts and directed corrections when the evidence fell short. Each stage had a defined scope, stop conditions and regression requirements; I made the final decision about whether to proceed. Separate agent and test workflows are not a claim of third-party human review or certification.
 
 - **Clean-baseline installation:** verified package startup suppression, storage identity and mount guards, profile-scoped services, dedicated application runtime permissions and unchanged repeated applies.
 - **Transactional change management:** arm and verify timed firewall rollback before modifying the live policy; confirm only from a separate management session. An actual unconfirmed transaction rolled back successfully. A later independently confirmed retry passed live traffic checks, service restarts and idempotent reapply.
