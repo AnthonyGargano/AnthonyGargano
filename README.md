@@ -4,7 +4,7 @@
 
 I've spent more than 20 years in telecommunications, starting in technical support and working my way through network operations, programming, business intelligence and software development management. Today I lead a software development team building automation and data integrations for a 24/7 Network Operations Center (NOC).
 
-I've managed teams of up to 12 engineers. I use daily stand-ups, weekly one-on-one check-ins and longer monthly meetings to help people work through problems, give feedback and support their development. We've worked with both waterfall and Agile. In operations, priorities can change quickly; part of my job is adapting to what's happening without losing sight of the work we need to deliver.
+I've managed up to 12 engineers. We have daily stand-ups, weekly one-on-ones and longer monthly meetings for feedback and development. We've worked with waterfall and are currently using Agile. In operations, priorities change, sometimes several times in a day. You have to be able to shift gears without losing sight of the bigger picture.
 
 I still enjoy getting into the technical details. Having worked in the NOC myself, I know how much of a difference the right tool can make for the people using it.
 
@@ -35,9 +35,7 @@ Xtern's [case study](projects/xtern/README.md) includes its architecture, actual
 
 ## How I work
 
-I use AI coding tools to speed up implementation and help review changes. For Xtern, I set the requirements, directed separate implementation and review workflows, reviewed the code myself, built and tested it locally in Docker containers and validated the findings. When the results didn't prove what we were trying to establish, I adjusted the prompts, required changes and tested again. I made the deployment decisions.
-
-That's an extension of how I already work with software teams, not a substitute for understanding the work.
+I use AI coding tools to help me build things that would otherwise take considerably more of my time. With Xtern, I set the requirements, reviewed the code, built and tested it locally in Docker containers, and worked through the issues as they came up. When something doesn't work as expected, I dig into it, adjust the approach and test it again.
 
 ## Tools I work with
 
