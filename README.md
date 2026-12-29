@@ -35,6 +35,8 @@ Xtern's [case study](projects/xtern/README.md) covers the architecture, real inc
 
 ## How I work
 
+I encourage engineers at every level to challenge each other's work. Senior engineers question designs and implementation, junior engineers bring new technologies and ideas to the table, and mid-level engineers learn from both. Code review is how we improve the software and develop the people building it. I carry that same mindset into my personal projects.
+
 I use AI coding tools to help me build things that would otherwise take considerably more of my time. I set the requirements and acceptance criteria, review the implementation myself, and test it locally before approving changes.
 
 I designed and documented separate code-review (Bugbot) and security-review gates for my AI-assisted development workflow. Findings go back into implementation, and both reviews are repeated until the findings are resolved. I use regression tests, independent validation and credential scanning alongside that process, and retain operator approval for releases. A passing test suite isn't proof that every failure mode has been covered; when a review finds something we missed, I fix it and test again.
