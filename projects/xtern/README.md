@@ -366,17 +366,17 @@ SMART short tests are scheduled weekly; extended tests are staggered across driv
 
 The deployed environment has been captured in a separate **private** Git repository as an Ansible-based platform, with reviewed configuration templates, application source, systemd units, provenance records, regression tests and a disaster-recovery runbook. This public case study does not expose live configurations, credentials, or repository contents.
 
-### Isolated deployment acceptance — December 28, 2026
+### Isolated deployment acceptance — December 29, 2026
 
 Two separate Ubuntu VMs on a Hyper-V lab host were used to validate application-node and remote-backup profiles against clean OS baselines. The original physical system was not targeted by this acceptance work. The VMs provide logical and repository isolation, not geographic separation or independent physical failure domains.
 
 | Deployment profile | Intended use | Acceptance status |
 | --- | --- | --- |
 | Primary | Full application hosting, observability, incident management, local backup and remediation | Baseline captured; deployment validation pending |
-| Remote backup | Authenticated encrypted backup reception and independent restore | Lab receiver, append-only HTTPS reception, pinned TLS, restricted overlay access, independently encrypted repository, unattended replication and receiver-local recovery demonstrated; final post-hardening cycle pending |
+| Remote backup | Authenticated encrypted backup reception and independent restore | Lab receiver, append-only HTTPS reception, pinned TLS, restricted overlay access, independently encrypted repository, two unattended replication and receiver-local recovery cycles accepted, including the final post-hardening verification |
 | Application node | Selected applications, local backup, health monitoring and recovery | Clean-baseline installation, scoped activation, n8n workflow, monitoring, watchdog, local backup/restore and reboot persistence accepted |
 
-Five reconstructed host-program templates were rendered and reconciled against the running installation. The initial private baseline passed five CI jobs; the subsequent lab campaign expanded coverage and added behavioral tests. On December 28 the reviewed code passed all six GitHub Actions jobs (Ansible, disposable integration, Compose, Prometheus, Python and secret scanning) on both push and pull-request runs: **12 of 12 checks**. The private feature branch is not yet merged.
+Five reconstructed host-program templates were rendered and reconciled against the running installation. The initial private baseline passed five CI jobs; the subsequent lab campaign expanded coverage and added behavioral tests. On December 28 the reviewed code passed all six GitHub Actions jobs (Ansible, disposable integration, Compose, Prometheus, Python and secret scanning) on both push and pull-request runs: **12 of 12 checks**. All 12 checks also passed on the final pre-merge documentation commit. The reviewed Phase 4 branch was merged into the private repository's main branch on December 29, after the final independent receiver restore.
 
 ### How I build and test changes
 
@@ -390,26 +390,26 @@ The goal isn't just to get something working. It's to know what happens when it 
 - **Transactional change management:** arm and verify timed firewall rollback before modifying the live policy; confirm only from a separate management session. An actual unconfirmed transaction rolled back successfully. A later independently confirmed retry passed live traffic checks, service restarts and idempotent reapply.
 - **Operational validation:** disposable workflow execution, bounded watchdog recovery and restart-budget testing, reboot persistence, encrypted local backup, independently verified restore and isolated application startup.
 - **Remote protection:** authenticated append-only reception over a restricted private overlay, separate repository encryption, pinned TLS, explicit filesystem and repository identity checks, and source-to-destination snapshot correspondence. Both manually and automatically replicated snapshots were independently verified and restored from the receiver's local repository without contacting the source.
-- **Replication automation:** packaged a scheduled service with durable successful-backup eligibility, shared locking, fail-closed identity checks, retry handling and distinct transfer, verification and backlog metrics. A controlled service run verified an existing remote snapshot with zero eligible backlog and no duplicate or unnecessary transfer. The scheduler is enabled and its first unattended transfer of a new daily snapshot passed; the receiver confirmed two expected original snapshots with no duplicates.
+- **Replication automation:** packaged a scheduled service with durable successful-backup eligibility, shared locking, fail-closed identity checks, retry handling and distinct transfer, verification and backlog metrics. A controlled service run verified an existing remote snapshot with zero eligible backlog and no duplicate or unnecessary transfer. The scheduler is enabled and two consecutive unattended transfers of new daily snapshots passed. After the second cycle the receiver confirmed three expected snapshots, with the latest original ID matching the source exactly.
 
-### First unattended backup and recovery cycle — December 28, 2026
+### Unattended backup and recovery acceptance — December 28–29, 2026
 
-The source's three scheduled jobs ran without an operator starting them. The daily job recorded durable success evidence, replication copied exactly one new snapshot, and local restore verification validated that snapshot in isolation.
+On two consecutive overnight cycles, the source's three scheduled jobs ran without an operator starting them. Each daily job recorded durable success evidence, replication copied exactly one new snapshot, and local restore verification validated that snapshot in isolation.
 
-| Operation | Observed lab run |
-| --- | ---: |
-| Daily backup | 2.085 s |
-| Remote replication | 4.832 s |
-| Local isolated restore verification | 1.665 s |
-| Independent receiver restore (about 53 MiB, 1,735 files) | 1.131 s |
+| Operation | December 28 | December 29 |
+| --- | ---: | ---: |
+| Daily backup | 2.085 s | 1.841 s |
+| Remote replication | 4.832 s | 4.728 s |
+| Local isolated restore verification | 1.665 s | 1.588 s |
+| Independent receiver restore (about 53 MiB, 1,735 files) | 1.131 s | 1.138 s |
 
-The receiver's full data-read integrity check and verified restore passed, including SQLite integrity, the backup manifest and presence of required application configuration. The three backup/replication password files were absent from the restored material. Repository identities matched, eligible replication backlog was zero, and no duplicate original snapshots were created. These are one set of small-lab measurements, not production RPO/RTO guarantees. Restoring and validating files from the remote repository is not the same as starting a replacement application host.
+The receiver's full data-read integrity check and verified restore passed, including SQLite integrity, the backup manifest and presence of required application configuration. The three backup/replication password files were absent from the restored material. Repository identities matched, eligible replication backlog was zero, and no duplicate original snapshots were created. On December 29, the receiver held three expected snapshots; its full data-read check verified all indexes, snapshots and packs without error. Independent restoration reverified the manifest hashes, SQLite integrity and required schema, and n8n recovery configuration. Replication credentials, cache directories and the live database were absent from the restored material. These are two sets of small-lab measurements, not production RPO/RTO guarantees. Restoring and validating files from the remote repository is not the same as starting a replacement application host.
 
 ### CI fixture and operational closeout
 
 The integration job exposed a gap in the original test fixture: its container did not run systemd, even though the hardened package role depended on it. Rather than weakening deployment safeguards, the test environment was rebuilt with real systemd, a disposable filesystem, staged Git archives, Linux line-ending policy and unique container cleanup. Six regression tests and five Docker integration tests passed locally. Both GitHub Actions runs then passed all six jobs.
 
-Check-mode certificate validation, durable lab activation configuration and explicit Restic cache paths were corrected and validated with live apply, unchanged reapply and check mode. The acceptance evidence is preserved on the private feature branch. **The first unattended cycle is accepted; final Phase 4 closeout remains pending a second unattended cycle after those corrections and independent receiver verification.** No production deployment or merge has been authorized.
+Check-mode certificate validation, durable lab activation configuration and explicit Restic cache paths were corrected and validated with live apply, unchanged reapply and check mode. A second unattended cycle passed after these corrections, with no recurrence of the cache warnings and successful independent receiver recovery. **Phase 4 lab deployment readiness was accepted and merged into the private repository's main branch on December 29, 2026**, with the reviewed implementation history preserved. No production deployment was authorized.
 
 Full primary-profile deployment, remote retention and maintenance, geographic disaster recovery, bare-metal recovery and full application recovery from the remote repository are not claimed complete.
 
@@ -467,7 +467,7 @@ The following checks were performed against the actual personal lab. No producti
 | Incident pipeline monitoring | Collector pause generated stale-pipeline incidents; restoration resolved them; freshness rule tests and independent channel metrics validated |
 | Hardware and protection monitoring | Five drive roles visible; SMART self-test schedule and history collected; backup-drive short test passed; 44-panel hardware/protection dashboard provisioned |
 | Infrastructure packaging | Private baseline committed; baseline CI passed; separate AI-assisted source review and my own code review drove remediation; application-node and receiver deployment validated in separate VMs, including timed firewall rollback and unchanged reapply |
-| Backup replication lab | Independently encrypted destination; manual copy and duplicate prevention, first unattended timer-driven transfer of a new snapshot, zero eligible backlog, receiver-local full data-read check and isolated verified restore passed |
+| Backup replication lab | Independently encrypted destination; manual copy and duplicate prevention, two consecutive unattended new-snapshot transfers, receiver-local full data-read checks and isolated verified restores passed; final cache warning resolved |
 
 The controlled container failure demonstrated **detection → automatic recovery → verified runtime state → persistent event → operator notification**, without a manual container start. The application probe injection separately proved **detection → alert evaluation → notification → remote drill-down** without an outage. The real Tempo incident adds **diagnosis → targeted repair → functional verification → preventive monitoring**. The VPN incident similarly drove a targeted recovery policy and two controlled acceptance tests. External heartbeat detection adds monitoring from outside the local failure domain. The new journal closes the audit loop with operator acknowledgment, exact recovery evidence and functional verification. These are distinct operational workflows, not a claim that the system self-heals every type of failure.
 
@@ -494,11 +494,11 @@ The controlled container failure demonstrated **detection → automatic recovery
 
 ## Roadmap
 
-**Completed since the initial build:** journal/worker/communication-channel monitoring; live self-healed classification; expanded encrypted backup and isolated restore verification; hardware and capacity forecasting; scheduled SMART self-tests; private infrastructure source capture and CI validation; isolated application-node and secure remote-receiver deployment; tested transactional firewall rollback; independently verified manual and unattended remote replication and isolated recovery; operational hardening and disposable systemd CI validation.
+**Completed since the initial build:** journal/worker/communication-channel monitoring; live self-healed classification; expanded encrypted backup and isolated restore verification; hardware and capacity forecasting; scheduled SMART self-tests; private infrastructure source capture and CI validation; isolated application-node and secure remote-receiver deployment; tested transactional firewall rollback; independently verified manual and unattended remote replication and isolated recovery; operational hardening, disposable systemd CI validation and Phase 4 lab acceptance merged into the private main branch.
 
 **Next engineering milestones:**
 
-- Observe and independently verify the next unattended backup/replication/restore cycle after the final cache and configuration corrections; then complete review and merge the private deployment-readiness branch.
+- Continue observing scheduled lab replication, verification and failure monitoring; maintain independent recovery credentials before expanding deployment.
 - Validate remote maintenance and retention under separate authorization, independent recovery credentials and a full replacement-host recovery drill.
 - Validate the full primary deployment profile and extend the logically separate VM receiver to a geographically separate backup host with independent physical failure domains.
 - Continue observing scheduled weekly repository checks and daily restore verification on the physical-host baseline; monitor disk trends and accumulate sufficient history for capacity forecasts.
